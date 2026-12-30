@@ -21,6 +21,7 @@
     p { margin: 0; }
     .muted { color: var(--muted); }
     .top { display: flex; align-items: center; gap: 0.55rem; }
+    .logo { width: 2.6rem; height: 2.6rem; object-fit: contain; flex: none; display: block; }
     .top p { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1.2rem; }
     .top b { font-weight: 700; }
     .icon-btn { width: 2.4rem; height: 2.4rem; border-radius: 0.8rem; border: 1px solid var(--line); background: var(--card); flex: none; }
@@ -52,6 +53,7 @@
 <body>
 <main>
   <header class="top">
+    <img class="logo" alt="DTI" src="data:image/png;base64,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">
     <p><b id="staffLabel">未填員編</b> · <span id="eventName">讀取中</span></p>
     <button class="icon-btn" id="openSettings" type="button" aria-label="設定">設</button>
   </header>
@@ -99,7 +101,7 @@
   var DEFAULT_GAS_URL = "";
   var STAFF_KEY = "desk-staff";
   var URL_KEY = "desk-gas-url";
-  var state = { staff: "", gasUrl: "", pending: null, cam: null, timer: 0, lock: false };
+  var state = { staff: "", gasUrl: "", pending: null, cam: null, timer: 0, lock: false, scanGen: 0 };
 
   function $(id) { return document.getElementById(id); }
   function say(text, tone) {
@@ -282,7 +284,10 @@
       return;
     }
     try {
-      var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      var stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
       state.cam = stream;
       var video = $("video");
       video.classList.remove("hide");
@@ -291,24 +296,34 @@
       $("camHint").textContent = "對著 QR，辨識到會直接顯示。";
       video.srcObject = stream;
       await video.play();
+      var track = stream.getVideoTracks()[0];
+      if (track && track.applyConstraints) {
+        track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(function () {});
+      }
       var detector = window.BarcodeDetector ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
       if (!detector) {
         say("這支手機不能自動辨識 QR。請改用上方查詢。", "bad");
         return;
       }
-      state.timer = setInterval(async function () {
-        if (state.lock || video.readyState < 2) return;
-        try {
-          var codes = await detector.detect(video);
-          if (codes[0] && codes[0].rawValue) onRaw(codes[0].rawValue);
-        } catch (e) {}
-      }, 280);
+      var gen = state.scanGen;
+      (async function scan() {
+        while (state.scanGen === gen && state.cam) {
+          if (!state.lock && video.readyState >= 2) {
+            try {
+              var codes = await detector.detect(video);
+              if (state.scanGen === gen && codes[0] && codes[0].rawValue) onRaw(codes[0].rawValue);
+            } catch (e) {}
+          }
+          await new Promise(function (resolve) { setTimeout(resolve, 30); });
+        }
+      })();
     } catch (err) {
       say("連續相機被擋住。可按「獨立視窗開啟」後再試，或用上方查詢。", "bad");
       $("openTop").classList.remove("hide");
     }
   }
   function stopCamera() {
+    state.scanGen += 1;
     clearInterval(state.timer);
     if (state.cam) state.cam.getTracks().forEach(function (t) { t.stop(); });
     state.cam = null;
