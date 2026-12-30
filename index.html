@@ -64,7 +64,7 @@
       <input id="query" type="text" placeholder="編號、姓名、公司、Email" autocomplete="off">
       <button class="btn" type="submit">查詢</button>
     </div>
-    <p class="muted">數字只對報到編號完全相符。中文、英文會包含比對，% 是萬用字元。</p>
+    <p class="muted">只打數字時，報到編號要完全相同。中文、英文或中英數混合，一個字也會包含比對。</p>
     <div id="results"></div>
   </form>
 
@@ -220,15 +220,26 @@
       refresh();
     } catch (err) { say(err.message, "bad"); }
   }
+  function normalizeQuery(q) {
+    return String(q || "").trim().replace(/[０-９]/g, function (ch) {
+      return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+    });
+  }
+  function isExactIdQuery(q) {
+    return /^[0-9]+$/.test(q);
+  }
   async function runSearch(event) {
     if (event && event.preventDefault) event.preventDefault();
-    var q = $("query").value;
+    var q = normalizeQuery($("query").value);
     try {
       var data = await api({ action: "search", q: q });
       var box = $("results");
       box.innerHTML = "";
       if (!data.ok) { say(data.message || "查詢失敗", "bad"); return; }
       var list = data.results || [];
+      if (isExactIdQuery(q)) {
+        list = list.filter(function (person) { return String(person.id).trim() === q; });
+      }
       if (list.length === 1) {
         var only = list[0];
         state.pending = { mode: "manual", id: only.id };
@@ -236,7 +247,7 @@
         renderPerson(only, only.checkedIn, "manual");
         return;
       }
-      say(list.length ? "找到 " + list.length + " 筆，請點選。" : "沒有符合的人。", list.length ? "" : "warn");
+      say(list.length ? "找到 " + list.length + " 筆，請點選。" : (isExactIdQuery(q) ? "沒有這個報到編號。" : "沒有符合的人。"), list.length ? "" : "warn");
       list.forEach(function (person) {
         var button = document.createElement("button");
         button.className = "ghost hit";
