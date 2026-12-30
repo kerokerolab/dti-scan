@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <title>活動報到</title>
+  <style>
+    :root {
+      --paper: #f3efe6; --ink: #1c1915; --muted: #6f675c; --line: #e3d9c8;
+      --card: #fffdf8; --seal: #9c3b2e; --seal-ink: #fff8f4;
+      --ok: #1f6b45; --ok-bg: #e5f3eb; --warn: #8a5a12; --warn-bg: #f8efd8;
+      --bad: #8d2b2b; --bad-bg: #f8e6e4;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: "PingFang TC", "Noto Sans TC", sans-serif; font-size: 1.125rem; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    main { max-width: 36rem; margin: 0 auto; padding: 0.7rem 0.85rem 2rem; }
+    h2 { margin: 0.2rem 0 0; }
+    .hero h2 { font-size: clamp(2.6rem, 12vw, 4.4rem); line-height: 1.12; }
+    p { margin: 0; }
+    .muted { color: var(--muted); }
+    .top { display: flex; align-items: center; gap: 0.55rem; }
+    .top p { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1.2rem; }
+    .top b { font-weight: 700; }
+    .icon-btn { width: 2.4rem; height: 2.4rem; border-radius: 0.8rem; border: 1px solid var(--line); background: var(--card); flex: none; }
+    .btn, .ghost { min-height: 3.2rem; border-radius: 1rem; padding: 0.85rem 1rem; font-size: 1.2rem; }
+    .btn { background: var(--seal); color: var(--seal-ink); font-weight: 700; width: 100%; border: 0; }
+    .ghost { background: var(--card); border: 1px solid var(--line); color: var(--ink); width: 100%; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 0.9rem 1rem; }
+    .stack { display: grid; gap: 0.7rem; margin-top: 0.9rem; }
+    .banner { border-radius: 1rem; padding: 0.75rem 1rem; font-size: 0.95rem; }
+    .ok { background: var(--ok-bg); color: var(--ok); }
+    .warn { background: var(--warn-bg); color: var(--warn); }
+    .bad { background: var(--bad-bg); color: var(--bad); }
+    .pill { border-radius: 999px; padding: 0.2rem 0.7rem; font-size: 0.85rem; }
+    .hero { min-height: 66vh; border-radius: 1.2rem; padding: 1.3rem 1.15rem; display: flex; flex-direction: column; justify-content: center; }
+    .hero.wait { background: #14603a; color: #f4fff8; }
+    .hero.done { background: #8a2f24; color: #fff4f1; }
+    .hero .status { font-size: 1.45rem; font-weight: 700; }
+    .hero .sub { font-size: 1.25rem; margin-top: 0.45rem; }
+    .hero .when { margin-top: 0.7rem; font-size: 1rem; opacity: 0.9; }
+    input[type="text"], input:not([type]) { width: 100%; min-height: 3.1rem; border-radius: 1rem; border: 1px solid var(--line); background: var(--card); padding: 0 0.9rem; font-size: 1.2rem; }
+    label.file { display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    video { width: 100%; aspect-ratio: 1; object-fit: cover; background: #111; border-radius: 1rem; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .hit { text-align: left; margin-top: 0.45rem; }
+    .hide { display: none !important; }
+    .warn-card { background: var(--warn-bg); }
+  </style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <p><b id="staffLabel">未填員編</b> · <span id="eventName">讀取中</span></p>
+    <button class="icon-btn" id="openSettings" type="button" aria-label="設定">設</button>
+  </header>
+
+  <p id="message" class="banner hide" style="margin-top:0.7rem"></p>
+
+  <form id="searchForm" class="stack">
+    <p style="font-weight:700">查詢報到</p>
+    <div class="split">
+      <input id="query" type="text" placeholder="編號、姓名、公司、Email" autocomplete="off">
+      <button class="btn" type="submit">查詢</button>
+    </div>
+    <p class="muted">數字只對報到編號完全相符。中文、英文會包含比對，% 是萬用字元。</p>
+    <div id="results"></div>
+  </form>
+
+  <section id="person" class="stack hide"></section>
+
+  <section class="stack" id="scanBox">
+    <button class="btn" id="startCam" type="button">開啟相機</button>
+    <video id="video" class="hide" playsinline muted autoplay></video>
+    <button class="ghost hide" id="stopCam" type="button">關閉相機</button>
+    <p class="muted" id="camHint">開啟後對著 QR，辨識到就直接顯示參加者。</p>
+    <button class="ghost hide" id="openTop" type="button">獨立視窗開啟</button>
+  </section>
+</main>
+
+<div id="settings" class="hide" style="position:fixed;inset:0;background:rgba(28,25,21,.4);display:flex;align-items:flex-end;justify-content:center;padding:1rem">
+  <div class="card" style="width:min(32rem,100%)">
+    <h2 style="font-size:1.2rem">這台裝置的設定</h2>
+    <p class="muted" style="margin-top:0.6rem">這份網頁請放在 https 網站。相機才能連續掃描。下面貼 Apps Script 的 /exec 網址。</p>
+    <p class="muted" style="margin-top:0.8rem">工作人員員編</p>
+    <input id="staffInput" type="text" placeholder="例如 A1024" style="margin-top:0.35rem">
+    <p class="muted" style="margin-top:0.35rem">員編會寫進報到紀錄，不是密碼。</p>
+    <p class="muted" style="margin-top:0.8rem">Apps Script 網址（換場才改）</p>
+    <input id="urlInput" type="text" style="margin-top:0.35rem">
+    <div class="stack">
+      <button class="btn" id="saveSettings" type="button">儲存並測試連線</button>
+      <button class="ghost" id="closeSettings" type="button">關閉</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  var DEFAULT_GAS_URL = "";
+  var STAFF_KEY = "desk-staff";
+  var URL_KEY = "desk-gas-url";
+  var state = { staff: "", gasUrl: "", pending: null, cam: null, timer: 0, lock: false };
+
+  function $(id) { return document.getElementById(id); }
+  function say(text, tone) {
+    var el = $("message");
+    if (!text) { el.className = "banner hide"; el.textContent = ""; return; }
+    el.className = "banner " + (tone || "");
+    el.textContent = text;
+  }
+  function gasUrl() {
+    return (state.gasUrl || DEFAULT_GAS_URL || "").trim().replace(/^["']|["']$/g, "").replace(/\/+$/, "");
+  }
+  async function api(payload) {
+    var url = gasUrl();
+    if (!url) throw new Error("請先在設定貼上 Apps Script 的 /exec 網址。");
+    if (url.indexOf("/exec") < 0) throw new Error("請貼部署後結尾是 /exec 的網址，不是 /dev，也不是試算表網址。");
+    var res;
+    try {
+      res = await fetch(url, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+    } catch (err) {
+      throw new Error("瀏覽器連不到 Apps Script。請用 https 開啟這個網頁，網址選「任何人」的 /exec，不要用本機檔案直接開。");
+    }
+    var text = await res.text();
+    try { return JSON.parse(text); }
+    catch (e) { throw new Error("沒有回傳 JSON。請確認存取權是「任何人」，且部署的是最新版本。"); }
+  }
+  function parseQr(text) {
+    var parts = String(text || "").trim().replace(/｜/g, "|").split("|").map(function (s) { return s.trim(); });
+    if (parts[0] && parts[0].toUpperCase() === "CFG" && parts[1]) return { kind: "cfg", url: parts.slice(1).join("|") };
+    if (parts.length === 4 && parts[0].toUpperCase() === "EVT") return { kind: "evt", event: parts[1], id: parts[2], token: parts[3] };
+    return null;
+  }
+  async function refresh() {
+    try {
+      var data = await api({ action: "ping" });
+      if (!data.ok) { say(data.message || "連線失敗", "bad"); return; }
+      $("eventName").textContent = data.eventName || "活動";
+    } catch (err) {
+      $("eventName").textContent = "尚未連線";
+      say(err.message, "bad");
+    }
+  }
+  function renderPerson(person, already, mode, finished) {
+    state.pending = { mode: mode, id: person.id, event: state.pending && state.pending.event, token: state.pending && state.pending.token };
+    state.lock = true;
+    if (state.cam) $("video").classList.add("hide");
+    var box = $("person");
+    box.className = "stack";
+    box.innerHTML = "";
+    var card = document.createElement("div");
+    card.className = "hero " + (already ? "done" : "wait");
+    var label = already ? "已報到" : finished ? "報到完成" : "未報到";
+    card.innerHTML = "<p class='status'></p><h2></h2><p class='sub company'></p><p class='sub meta'></p><p class='sub email'></p><p class='when'></p>";
+    card.querySelector(".status").textContent = label;
+    card.querySelector("h2").textContent = person.name || "";
+    card.querySelector(".company").textContent = person.company || "";
+    card.querySelector(".meta").textContent = (person.title || "") + "  #" + person.id;
+    card.querySelector(".email").textContent = person.email || "";
+    card.querySelector(".when").textContent = person.time ? (person.time + (person.staff ? " · " + person.staff : "")) : "";
+    box.appendChild(card);
+    if (!already && !finished) {
+      var go = document.createElement("button");
+      go.className = "btn";
+      go.type = "button";
+      go.textContent = "確認報到";
+      go.onclick = confirmCheckin;
+      box.appendChild(go);
+    }
+    var next = document.createElement("button");
+    next.className = "ghost";
+    next.type = "button";
+    next.textContent = "下一位";
+    next.onclick = function () {
+      state.pending = null;
+      state.lock = false;
+      say("");
+      box.classList.add("hide");
+      if (state.cam) $("video").classList.remove("hide");
+    };
+    box.appendChild(next);
+    box.classList.remove("hide");
+    card.scrollIntoView({ block: "start" });
+  }
+  async function onRaw(text) {
+    if (state.lock) return;
+    var parsed = parseQr(text);
+    if (!parsed) return;
+    if (parsed.kind === "cfg") {
+      state.gasUrl = parsed.url.trim();
+      localStorage.setItem(URL_KEY, state.gasUrl);
+      $("urlInput").value = state.gasUrl;
+      say("已換上新的報到網址。", "ok");
+      await refresh();
+      return;
+    }
+    state.lock = true;
+    state.pending = { mode: "scan", event: parsed.event, id: parsed.id, token: parsed.token };
+    try {
+      var data = await api({ action: "preview", event: parsed.event, id: parsed.id, token: parsed.token });
+      if (!data.ok || !data.person) { state.lock = false; say(data.message || "查無此人", "bad"); return; }
+      say("");
+      renderPerson(data.person, Boolean(data.already || data.person.checkedIn), "scan");
+    } catch (err) { state.lock = false; say(err.message, "bad"); }
+  }
+  async function confirmCheckin() {
+    if (!state.pending) return;
+    if (!state.staff) { $("settings").classList.remove("hide"); say("請先填寫你的員編。", "warn"); return; }
+    try {
+      var p = state.pending;
+      var data = await api({ action: "checkin", mode: p.mode, event: p.event || "", id: p.id, token: p.token || "", staff: state.staff });
+      if (!data.ok || !data.person) { say(data.message || "寫入失敗", "bad"); return; }
+      say(data.already ? "已於 " + (data.person.time || "") + " 報到，沒有重複寫入。" : "報到完成。", data.already ? "warn" : "ok");
+      renderPerson(data.person, Boolean(data.already), p.mode, true);
+      refresh();
+    } catch (err) { say(err.message, "bad"); }
+  }
+  async function runSearch(event) {
+    if (event && event.preventDefault) event.preventDefault();
+    var q = $("query").value;
+    try {
+      var data = await api({ action: "search", q: q });
+      var box = $("results");
+      box.innerHTML = "";
+      if (!data.ok) { say(data.message || "查詢失敗", "bad"); return; }
+      var list = data.results || [];
+      if (list.length === 1) {
+        var only = list[0];
+        state.pending = { mode: "manual", id: only.id };
+        say("");
+        renderPerson(only, only.checkedIn, "manual");
+        return;
+      }
+      say(list.length ? "找到 " + list.length + " 筆，請點選。" : "沒有符合的人。", list.length ? "" : "warn");
+      list.forEach(function (person) {
+        var button = document.createElement("button");
+        button.className = "ghost hit";
+        button.type = "button";
+        button.innerHTML = "<b></b><div class='muted'></div><div></div>";
+        button.querySelector("b").textContent = person.name + "  #" + person.id;
+        button.querySelector(".muted").textContent = (person.company || "") + " · " + (person.title || "") + (person.email ? " · " + person.email : "");
+        button.lastChild.textContent = person.checkedIn ? "已報到 " + (person.time || "") : "未報到";
+        button.onclick = function () {
+          state.pending = { mode: "manual", id: person.id };
+          say(person.checkedIn ? "這位已經報到。" : "請核對後再按手動報到。", person.checkedIn ? "warn" : "");
+          renderPerson(person, person.checkedIn, "manual");
+        };
+        box.appendChild(button);
+      });
+      if (data.truncated) {
+        var more = document.createElement("p");
+        more.className = "muted";
+        more.textContent = "超過 15 筆，請再縮小範圍。";
+        box.appendChild(more);
+      }
+    } catch (err) { say(err.message, "bad"); }
+  }
+  async function startCamera() {
+    stopCamera();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      say("這個瀏覽器不能連續辨識。請改用上方查詢。", "bad");
+      $("openTop").classList.remove("hide");
+      return;
+    }
+    try {
+      var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      state.cam = stream;
+      var video = $("video");
+      video.classList.remove("hide");
+      $("stopCam").classList.remove("hide");
+      $("startCam").classList.add("hide");
+      $("camHint").textContent = "對著 QR，辨識到會直接顯示。";
+      video.srcObject = stream;
+      await video.play();
+      var detector = window.BarcodeDetector ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
+      if (!detector) {
+        say("這支手機不能自動辨識 QR。請改用上方查詢。", "bad");
+        return;
+      }
+      state.timer = setInterval(async function () {
+        if (state.lock || video.readyState < 2) return;
+        try {
+          var codes = await detector.detect(video);
+          if (codes[0] && codes[0].rawValue) onRaw(codes[0].rawValue);
+        } catch (e) {}
+      }, 280);
+    } catch (err) {
+      say("連續相機被擋住。可按「獨立視窗開啟」後再試，或用上方查詢。", "bad");
+      $("openTop").classList.remove("hide");
+    }
+  }
+  function stopCamera() {
+    clearInterval(state.timer);
+    if (state.cam) state.cam.getTracks().forEach(function (t) { t.stop(); });
+    state.cam = null;
+    $("video").classList.add("hide");
+    $("stopCam").classList.add("hide");
+    $("startCam").classList.remove("hide");
+  }
+  $("openSettings").onclick = function () {
+    $("staffInput").value = state.staff;
+    $("urlInput").value = state.gasUrl;
+    $("settings").classList.remove("hide");
+    $("settings").style.display = "flex";
+  };
+  $("closeSettings").onclick = function () { $("settings").classList.add("hide"); };
+  $("saveSettings").onclick = function () {
+    state.staff = $("staffInput").value.trim();
+    state.gasUrl = $("urlInput").value.trim();
+    if (state.staff) localStorage.setItem(STAFF_KEY, state.staff); else localStorage.removeItem(STAFF_KEY);
+    if (state.gasUrl) localStorage.setItem(URL_KEY, state.gasUrl); else localStorage.removeItem(URL_KEY);
+    $("staffLabel").textContent = state.staff || "未填員編";
+    $("settings").classList.add("hide");
+    refresh();
+  };
+  $("searchForm").onsubmit = runSearch;
+  $("startCam").onclick = startCamera;
+  $("stopCam").onclick = stopCamera;
+  $("openTop").onclick = function () {
+    var opened = window.open(window.location.href, "_blank");
+    if (!opened) window.top.location.href = window.location.href;
+  };
+
+  state.staff = localStorage.getItem(STAFF_KEY) || "";
+  state.gasUrl = localStorage.getItem(URL_KEY) || "";
+  $("staffLabel").textContent = state.staff || "未填員編";
+  if (!state.gasUrl && DEFAULT_GAS_URL) state.gasUrl = DEFAULT_GAS_URL;
+  if (!gasUrl()) {
+    $("settings").classList.remove("hide");
+    $("settings").style.display = "flex";
+  }
+  refresh();
+</script>
+</body>
+</html>
