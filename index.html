@@ -64,7 +64,7 @@
       <input id="query" type="text" placeholder="編號、姓名、公司、Email" autocomplete="off">
       <button class="btn" type="submit">查詢</button>
     </div>
-    <p class="muted">只打數字時，報到編號要完全相同。中文、英文或中英數混合，一個字也會包含比對。</p>
+    <p class="muted">打數字只比對報到完全相同的編號</p>
     <div id="results"></div>
   </form>
 
@@ -176,13 +176,7 @@
     next.className = "ghost";
     next.type = "button";
     next.textContent = "下一位";
-    next.onclick = function () {
-      state.pending = null;
-      state.lock = false;
-      say("");
-      box.classList.add("hide");
-      if (state.cam) $("video").classList.remove("hide");
-    };
+    next.onclick = function () { resetToSearch(); };
     box.appendChild(next);
     box.classList.remove("hide");
     card.scrollIntoView({ block: "start" });
@@ -215,10 +209,19 @@
       var p = state.pending;
       var data = await api({ action: "checkin", mode: p.mode, event: p.event || "", id: p.id, token: p.token || "", staff: state.staff });
       if (!data.ok || !data.person) { say(data.message || "寫入失敗", "bad"); return; }
-      say(data.already ? "已於 " + (data.person.time || "") + " 報到，沒有重複寫入。" : "報到完成。", data.already ? "warn" : "ok");
-      renderPerson(data.person, Boolean(data.already), p.mode, true);
+      resetToSearch(data.already ? "已於 " + (data.person.time || "") + " 報到，沒有重複寫入。" : "報到完成。", data.already ? "warn" : "ok");
       refresh();
     } catch (err) { say(err.message, "bad"); }
+  }
+  function resetToSearch(message, tone) {
+    state.pending = null;
+    state.lock = false;
+    $("person").classList.add("hide");
+    $("person").innerHTML = "";
+    $("query").value = "";
+    $("results").innerHTML = "";
+    stopCamera();
+    say(message || "", tone || "");
   }
   function normalizeQuery(q) {
     return String(q || "").trim().replace(/[０-９]/g, function (ch) {
